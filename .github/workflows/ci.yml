@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build solution
+        run: dotnet build MonitorSnap.sln -c Release
+
+      - name: Run unit tests
+        run: dotnet test MonitorSnap.sln -c Release --no-build --verbosity normal
+
+      - name: Publish single-file executable (win-x64)
+        run: dotnet publish MonitorSnap.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish/framework-dependent
+
+      - name: Generate SHA256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash publish/framework-dependent/MonitorSnap.exe -Algorithm SHA256).Hash
+          "$hash  MonitorSnap.exe" | Out-File publish/framework-dependent/MonitorSnap.exe.sha256 -Encoding ascii
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MonitorSnap-win-x64
+          path: publish/framework-dependent/

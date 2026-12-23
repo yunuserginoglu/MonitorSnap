@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build and test
+        run: |
+          dotnet build MonitorSnap.sln -c Release
+          dotnet test MonitorSnap.sln -c Release --no-build
+
+      - name: Publish framework-dependent
+        run: dotnet publish MonitorSnap.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o dist\framework-dependent
+
+      - name: Publish self-contained
+        run: dotnet publish MonitorSnap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -o dist\self-contained
+
+      - name: Package zip archives and SHA256SUMS
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
+          Compress-Archive -Path "dist\framework-dependent\*" -DestinationPath "release-assets\MonitorSnap-$tag-win-x64-framework-dependent.zip"
+          Compress-Archive -Path "dist\self-contained\*" -DestinationPath "release-assets\MonitorSnap-$tag-win-x64-self-contained.zip"
+          Get-ChildItem release-assets\*.zip | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+            "$hash  $($_.Name)"
+          } | Out-File -FilePath release-assets\SHA256SUMS.txt -Encoding ascii
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

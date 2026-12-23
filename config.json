@@ -1,0 +1,14 @@
+{
+  "hotkey": "Alt+Q",
+  "previousMonitorHotkey": "",
+  "swapMonitorsHotkey": "Alt+Shift+Q",
+  "snapLeftHotkey": "",
+  "snapRightHotkey": "",
+  "toggleMaximizeHotkey": "",
+  "jumpCursorHotkey": "",
+  "followMouse": false,
+  "ignoreFullscreenApps": true,
+  "excludedProcesses": [],
+  "minimizeToTrayOnClose": true,
+  "appHotkeys": []
+}

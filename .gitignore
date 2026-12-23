@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+TestResults/
+*.user
+*.suo
+.vs/
+.vscode/
+*.log
+*.tmp
+*.nupkg
+*.zip
