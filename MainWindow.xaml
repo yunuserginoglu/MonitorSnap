@@ -3,9 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="MonitorSnap"
-        Width="760"
-        Height="640"
-        MinWidth="680"
+        Width="768"
+        Height="644"
+        MinWidth="700"
         MinHeight="560"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
@@ -70,6 +70,113 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Read-only Pill ComboBox for Language Selection -->
+        <Style x:Key="LangComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="Background" Value="#141C2B" />
+            <Setter Property="BorderBrush" Value="#283549" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleBtn"
+                                          Focusable="False"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          Cursor="Hand">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd"
+                                                CornerRadius="7"
+                                                Background="#141C2B"
+                                                BorderBrush="#283549"
+                                                BorderThickness="1"
+                                                Padding="9,4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ContentPresenter Grid.Column="0"
+                                                                  Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  VerticalAlignment="Center"
+                                                                  Margin="0,0,7,0" />
+                                                <Path Grid.Column="1"
+                                                      Data="M 0 0 L 3.5 3.5 L 7 0"
+                                                      Stroke="#8B9AB0"
+                                                      StrokeThickness="1.4"
+                                                      VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#1C2638" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3E5475" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <Popup Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border MinWidth="156"
+                                        MaxHeight="280"
+                                        Margin="0,4,0,0"
+                                        CornerRadius="8"
+                                        Background="#131926"
+                                        BorderBrush="#2E3B52"
+                                        BorderThickness="1"
+                                        Padding="4">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#E2E8F0" />
+                        <Setter Property="Padding" Value="10,6" />
+                        <Setter Property="FontSize" Value="12" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ItemBd" CornerRadius="6" Background="Transparent" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="ItemBd" Property="Background" Value="#212D42" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="ItemBd" Property="Background" Value="#1E3A5F" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Border x:Name="OuterFrame"
@@ -90,6 +197,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -128,7 +236,7 @@
                                     Padding="6,1"
                                     Margin="8,1,0,0"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="v2.0"
+                                <TextBlock Text="v2.1"
                                            Foreground="#7DD3FC"
                                            FontSize="9.5"
                                            FontWeight="SemiBold" />
@@ -142,28 +250,39 @@
                                     Padding="6,1"
                                     Margin="6,1,0,0"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="Kaydedilmedi"
+                                <TextBlock x:Name="DirtyBadgeText"
+                                           Text="Unsaved"
                                            Foreground="#FCD34D"
                                            FontSize="9.5"
                                            FontWeight="SemiBold" />
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="%60 klavye için anlık çoklu monitör kontrolcüsü"
+                        <TextBlock x:Name="AppSubtitleText"
+                                   Text="Instant multi-monitor control for 60% keyboards"
                                    Foreground="#7D8CA3"
                                    FontSize="11"
                                    Margin="0,1,0,0" />
                     </StackPanel>
                 </StackPanel>
 
+                <!-- Quick Language Picker -->
+                <ComboBox x:Name="HeaderLangCombo"
+                          Grid.Column="2"
+                          Style="{StaticResource LangComboBoxStyle}"
+                          Margin="0,0,8,0"
+                          VerticalAlignment="Center"
+                          shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                          SelectionChanged="LanguageCombo_SelectionChanged" />
+
                 <!-- Live Status Pill -->
                 <Border x:Name="StatusPillBorder"
-                        Grid.Column="2"
+                        Grid.Column="3"
                         Background="#0F2920"
                         BorderBrush="#1B5E44"
                         BorderThickness="1"
                         CornerRadius="999"
                         Padding="11,4.5"
-                        Margin="0,0,12,0"
+                        Margin="0,0,10,0"
                         VerticalAlignment="Center"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -174,7 +293,7 @@
                                  Margin="0,0,7,0"
                                  VerticalAlignment="Center" />
                         <TextBlock x:Name="StatusPillText"
-                                   Text="Aktif · Alt+Q"
+                                   Text="Active · Alt+Q"
                                    Foreground="#6EE7B7"
                                    FontSize="11"
                                    FontWeight="SemiBold"
@@ -183,18 +302,18 @@
                 </Border>
 
                 <!-- Chrome Buttons -->
-                <StackPanel Grid.Column="3"
+                <StackPanel Grid.Column="4"
                             Orientation="Horizontal"
                             VerticalAlignment="Center"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Style="{StaticResource ChromeButtonStyle}"
-                            ToolTip="Sistem tepsisine küçült"
+                    <Button x:Name="MinimizeChromeBtn"
+                            Style="{StaticResource ChromeButtonStyle}"
                             Click="HideToTray_Click">
                         <TextBlock Text="—" FontSize="12" Margin="0,-2,0,0" />
                     </Button>
-                    <Button Style="{StaticResource ChromeCloseButtonStyle}"
+                    <Button x:Name="CloseChromeBtn"
+                            Style="{StaticResource ChromeCloseButtonStyle}"
                             Margin="4,0,0,0"
-                            ToolTip="Kapat"
                             Click="CloseButton_Click">
                         <TextBlock Text="×" FontSize="17" Margin="0,-2,0,0" />
                     </Button>
@@ -227,7 +346,8 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="BAĞLI EKRANLAR"
+                            <TextBlock x:Name="ConnectedDisplaysLabel"
+                                       Text="CONNECTED DISPLAYS"
                                        Foreground="#7D8CA3"
                                        FontSize="10"
                                        FontWeight="Bold"
@@ -241,7 +361,7 @@
                                     Margin="9,0,0,0"
                                     VerticalAlignment="Center">
                                 <TextBlock x:Name="FastPathBadgeText"
-                                           Text="1-kare anlık geçiş · aynı DPI &amp; boyut"
+                                           Text="1-frame instant · same DPI &amp; size"
                                            Foreground="#7DD3FC"
                                            FontSize="9.8"
                                            FontWeight="SemiBold" />
@@ -249,21 +369,22 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                            <Button x:Name="TestSnapBtn"
+                                    Style="{StaticResource SecondaryButtonStyle}"
                                     Padding="10,4"
                                     FontSize="11"
                                     Margin="0,0,6,0"
-                                    ToolTip="MonitorSnap penceresini diğer ekrana taşıyarak geçiş hızını dene"
                                     Click="TestSnap_Click">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="⇄" Foreground="#38BDF8" FontWeight="Bold" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="Test Et" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TestSnapBtnText" Text="Test" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                            <Button x:Name="RefreshMonitorsBtn"
+                                    Style="{StaticResource SecondaryButtonStyle}"
                                     Padding="10,4"
                                     FontSize="11"
-                                    Content="Yenile"
+                                    Content="Refresh"
                                     Click="RefreshMonitors_Click" />
                         </StackPanel>
                     </Grid>
@@ -297,7 +418,7 @@
                 </Grid>
             </Border>
 
-            <!-- 3. Segmented Navigation Tabs (3 Tabs) -->
+            <!-- 3. Segmented Navigation Tabs -->
             <Border Grid.Row="2"
                     Background="#10151F"
                     BorderBrush="#1F2838"
@@ -309,7 +430,7 @@
                 <StackPanel Orientation="Horizontal">
                     <RadioButton x:Name="ShortcutsTabButton"
                                  Style="{StaticResource SegmentedTabStyle}"
-                                 Content="Kısayollar"
+                                 Content="Shortcuts"
                                  Padding="15,6"
                                  IsChecked="True"
                                  Checked="Tab_Checked" />
@@ -319,7 +440,7 @@
                                  Margin="3,0,0,0"
                                  Checked="Tab_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Uygulamalar" VerticalAlignment="Center" />
+                            <TextBlock x:Name="AppsTabLabel" Text="Apps" VerticalAlignment="Center" />
                             <Border Background="#1F2B40"
                                     CornerRadius="999"
                                     Padding="5.5,1"
@@ -335,7 +456,7 @@
                     </RadioButton>
                     <RadioButton x:Name="SettingsTabButton"
                                  Style="{StaticResource SegmentedTabStyle}"
-                                 Content="Ayarlar"
+                                 Content="Settings"
                                  Padding="15,6"
                                  Margin="3,0,0,0"
                                  Checked="Tab_Checked" />
@@ -344,12 +465,11 @@
 
             <!-- 4. Scrollable Tab Content Area -->
             <Grid Grid.Row="3">
-                <!-- TAB 1: KISAYOLLAR -->
+                <!-- TAB 1: SHORTCUTS -->
                 <ScrollViewer x:Name="ShortcutsTabContent"
                               VerticalScrollBarVisibility="Auto"
                               Visibility="Visible">
                     <StackPanel Margin="0,0,4,0">
-                        <!-- Conflict Banner (hidden unless duplicate exists) -->
                         <Border x:Name="ConflictBanner"
                                 Visibility="Collapsed"
                                 Background="#3A2018"
@@ -364,7 +484,6 @@
                                        TextWrapping="Wrap" />
                         </Border>
 
-                        <!-- Monitor Movement Hotkeys -->
                         <Border Background="#121722"
                                 BorderBrush="#212B3D"
                                 BorderThickness="1"
@@ -372,13 +491,13 @@
                                 Padding="16,12"
                                 Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="MONİTÖR GEÇİŞİ"
+                                <TextBlock x:Name="SectionMonitorMoveLabel"
+                                           Text="MONITOR SWITCHING"
                                            Foreground="#7D8CA3"
                                            FontSize="9.8"
                                            FontWeight="Bold"
                                            Margin="0,0,0,8" />
 
-                                <!-- Primary -->
                                 <Grid Margin="0,0,0,9">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -386,8 +505,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Ana Kısayol (Sonraki Monitör)" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
-                                        <TextBlock Text="Aktif pencereyi diğer ekrana taşır" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="PrimaryTitleText" Text="Primary Hotkey (Next Monitor)" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="PrimaryDescText" Text="Moves the active window to the other display" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <Border x:Name="PrimaryRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
@@ -398,15 +517,14 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="PrimaryKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                    <Button x:Name="ResetPrimaryBtn"
+                                            Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
                                             Content="↺" Width="34" Height="34" Padding="0"
-                                            ToolTip="Varsayılana sıfırla (Alt+Q)"
                                             Click="ResetPrimaryHotkey_Click" />
                                 </Grid>
 
                                 <Rectangle Height="1" Fill="#1C2535" Margin="0,0,0,9" />
 
-                                <!-- Swap -->
                                 <Grid Margin="0,0,0,9">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -414,8 +532,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Ekranları Takas Et" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
-                                        <TextBlock Text="İki monitördeki en üst pencerelerin yerini değiştirir" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="SwapTitleText" Text="Swap Monitors" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="SwapDescText" Text="Swaps the topmost windows across two displays" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <Border x:Name="SwapRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
@@ -426,16 +544,12 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="SwapKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
-                                            Content="×" Width="34" Height="34" Padding="0"
-                                            ToolTip="Kısayolu temizle"
-                                            Tag="swap"
-                                            Click="ClearRecorder_Click" />
+                                    <Button x:Name="ClearSwapBtn" Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                            Content="×" Width="34" Height="34" Padding="0" Tag="swap" Click="ClearRecorder_Click" />
                                 </Grid>
 
                                 <Rectangle Height="1" Fill="#1C2535" Margin="0,0,0,9" />
 
-                                <!-- Previous -->
                                 <Grid Margin="0,0,0,9">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -443,8 +557,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Önceki Monitör" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
-                                        <TextBlock Text="3+ monitörde ters yöne taşımak için" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="PrevTitleText" Text="Previous Monitor" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="PrevDescText" Text="Cycle backward on 3+ monitor setups" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <Border x:Name="PrevRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
@@ -455,16 +569,12 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="PrevKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
-                                            Content="×" Width="34" Height="34" Padding="0"
-                                            ToolTip="Kısayolu temizle"
-                                            Tag="prev"
-                                            Click="ClearRecorder_Click" />
+                                    <Button x:Name="ClearPrevBtn" Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                            Content="×" Width="34" Height="34" Padding="0" Tag="prev" Click="ClearRecorder_Click" />
                                 </Grid>
 
                                 <Rectangle Height="1" Fill="#1C2535" Margin="0,0,0,9" />
 
-                                <!-- Jump Cursor -->
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -472,8 +582,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="İmleci Diğer Ekrana Sıçrat" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
-                                        <TextBlock Text="Sadece fareyi taşır ve oradaki pencereye odaklanır" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="JumpCursorTitleText" Text="Jump Cursor to Other Display" Foreground="#F1F5F9" FontSize="12.8" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="JumpCursorDescText" Text="Moves only the cursor and focuses the window there" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <Border x:Name="JumpCursorRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
@@ -484,16 +594,12 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="JumpCursorKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
-                                            Content="×" Width="34" Height="34" Padding="0"
-                                            ToolTip="Kısayolu temizle"
-                                            Tag="cursor"
-                                            Click="ClearRecorder_Click" />
+                                    <Button x:Name="ClearCursorBtn" Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                            Content="×" Width="34" Height="34" Padding="0" Tag="cursor" Click="ClearRecorder_Click" />
                                 </Grid>
                             </StackPanel>
                         </Border>
 
-                        <!-- 60% Keyboard Half-Snap Card -->
                         <Border Background="#121722"
                                 BorderBrush="#212B3D"
                                 BorderThickness="1"
@@ -505,17 +611,18 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="%60 OK TUŞSUZ PENCERE DÜZENİ"
+                                    <TextBlock x:Name="SectionSnap60Label"
+                                               Text="60% ARROW-LESS WINDOW LAYOUT"
                                                Foreground="#7D8CA3"
                                                FontSize="9.8"
                                                FontWeight="Bold"
                                                VerticalAlignment="Center" />
-                                    <Button Grid.Column="1"
+                                    <Button x:Name="SuggestSnapBtn"
+                                            Grid.Column="1"
                                             Style="{StaticResource SecondaryButtonStyle}"
-                                            Padding="9,3"
+                                            Padding="10,3"
                                             FontSize="10.5"
-                                            Content="Alt+A / D / F Öner"
-                                            ToolTip="Sol Yarı: Alt+A, Sağ Yarı: Alt+D, Maksimize: Alt+F doldurur"
+                                            Content="Suggest Alt+A / D / F"
                                             Click="SuggestSnapPreset_Click" />
                                 </Grid>
 
@@ -525,7 +632,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Sol Yarıya Yasla" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SnapLeftTitleText" Text="Snap Left Half" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center" />
                                     <Border x:Name="SnapLeftRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
                                             MinWidth="148" Height="32" Padding="10,3" Margin="10,0,6,0"
@@ -535,7 +642,7 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="SnapLeftKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                    <Button x:Name="ClearLeftBtn" Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
                                             Content="×" Width="34" Height="32" Padding="0" Tag="snapLeft" Click="ClearRecorder_Click" />
                                 </Grid>
 
@@ -545,7 +652,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Sağ Yarıya Yasla" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SnapRightTitleText" Text="Snap Right Half" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center" />
                                     <Border x:Name="SnapRightRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
                                             MinWidth="148" Height="32" Padding="10,3" Margin="10,0,6,0"
@@ -555,7 +662,7 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="SnapRightKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                    <Button x:Name="ClearRightBtn" Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
                                             Content="×" Width="34" Height="32" Padding="0" Tag="snapRight" Click="ClearRecorder_Click" />
                                 </Grid>
 
@@ -565,7 +672,7 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Maksimize / Küçült" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="ToggleMaxTitleText" Text="Maximize / Restore" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center" />
                                     <Border x:Name="ToggleMaxRecorderBorder" Grid.Column="1"
                                             Style="{StaticResource RecorderBorderStyle}"
                                             MinWidth="148" Height="32" Padding="10,3" Margin="10,0,6,0"
@@ -575,20 +682,21 @@
                                             PreviewKeyDown="Recorder_PreviewKeyDown">
                                         <StackPanel x:Name="ToggleMaxKeycapsPanel" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
+                                    <Button x:Name="ClearMaxBtn" Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}"
                                             Content="×" Width="34" Height="32" Padding="0" Tag="toggleMax" Click="ClearRecorder_Click" />
                                 </Grid>
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="İpucu: Kayda başlamak için kutuya tıklayın veya odaklayıp Enter'a basın. Win+ tuşları ve TR-Q klavye etiketleri desteklenir."
+                        <TextBlock x:Name="ShortcutsHintText"
+                                   Text="Tip: Click a box or focus it and press Enter to record."
                                    Foreground="#64748B"
                                    FontSize="10.8"
                                    Margin="2,7,0,4" />
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- TAB 2: UYGULAMALAR -->
+                <!-- TAB 2: APPS -->
                 <Border x:Name="AppsTabContent"
                         Visibility="Collapsed"
                         Background="#121722"
@@ -603,8 +711,9 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0"
-                                   Text="Belirli uygulamalar için özel kısayol tanımlayın. 'Çağır/Gönder' modu açıkken simge durumundaki pencereyi bulunduğunuz ekrana getirir."
+                        <TextBlock x:Name="AppsDescriptionText"
+                                   Grid.Row="0"
+                                   Text="Assign dedicated hotkeys to specific apps."
                                    Foreground="#7D8CA3"
                                    FontSize="11.5"
                                    TextWrapping="Wrap"
@@ -622,12 +731,14 @@
                                     CornerRadius="9"
                                     Padding="18">
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock Text="Henüz özel uygulama kısayolu yok"
+                                    <TextBlock x:Name="EmptyAppsTitleText"
+                                               Text="No per-app hotkeys yet"
                                                Foreground="#CBD5E1"
                                                FontSize="13"
                                                FontWeight="SemiBold"
                                                HorizontalAlignment="Center" />
-                                    <TextBlock Text="Aşağıdan bir kısayol ve çalışan uygulama seçip + Ekle butonuna basın."
+                                    <TextBlock x:Name="EmptyAppsDescText"
+                                               Text="Pick a hotkey and a running app below, then click + Add."
                                                Foreground="#6F7F96"
                                                FontSize="11.5"
                                                Margin="0,3,0,0"
@@ -668,32 +779,37 @@
                                       Height="36"
                                       Margin="0,0,7,0" />
 
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,7,0"
-                                        ToolTip="Açık: pencereyi fare olan ekrana çağırır; zaten oradaysa diğer ekrana iter">
+                            <StackPanel x:Name="SummonTogglePanel"
+                                        Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,7,0">
                                 <CheckBox x:Name="NewAppSummonToggle"
                                           Style="{StaticResource ToggleSwitchStyle}"
                                           IsChecked="True"
                                           VerticalAlignment="Center" />
-                                <TextBlock Text="Çağır"
+                                <TextBlock x:Name="SummonShortLabel"
+                                           Text="Summon"
                                            Foreground="#94A3B8"
                                            FontSize="11"
                                            Margin="5,0,0,0"
                                            VerticalAlignment="Center" />
                             </StackPanel>
 
-                            <Button Grid.Column="3"
+                            <Button x:Name="RefreshAppsBtn"
+                                    Grid.Column="3"
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     Content="⟳"
                                     Width="36"
                                     Height="36"
                                     Padding="0"
                                     Margin="0,0,7,0"
-                                    ToolTip="Çalışan uygulamaları yenile"
                                     Click="RefreshApps_Click" />
 
-                            <Button Grid.Column="4"
+                            <Button x:Name="AddAppBtn"
+                                    Grid.Column="4"
                                     Style="{StaticResource PrimaryButtonStyle}"
-                                    Content="+ Ekle"
+                                    Content="+ Add"
                                     Height="36"
                                     Padding="14,0"
                                     Click="AddAppHotkey_Click" />
@@ -701,7 +817,7 @@
                     </Grid>
                 </Border>
 
-                <!-- TAB 3: AYARLAR -->
+                <!-- TAB 3: SETTINGS -->
                 <ScrollViewer x:Name="SettingsTabContent"
                               VerticalScrollBarVisibility="Auto"
                               Visibility="Collapsed">
@@ -713,14 +829,34 @@
                                 Padding="16,12"
                                 Margin="0,0,0,10">
                             <StackPanel>
+                                <!-- Language Row -->
                                 <Grid Margin="0,0,0,10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="İmleci pencereyle birlikte taşı (Mouse Follow)" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
-                                        <TextBlock Text="Taşıma sonrası fare imleci de hedef pencereye geçer" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="LangTitleText" Text="Language" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
+                                        <TextBlock x:Name="LangDescText" Text="UI, system tray menu, and notifications language" Foreground="#7D8CA3" FontSize="10.8" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="SettingsLangCombo"
+                                              Grid.Column="1"
+                                              Style="{StaticResource LangComboBoxStyle}"
+                                              MinWidth="156"
+                                              VerticalAlignment="Center"
+                                              SelectionChanged="LanguageCombo_SelectionChanged" />
+                                </Grid>
+
+                                <Rectangle Height="1" Fill="#1C2535" Margin="0,0,0,10" />
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="FollowMouseTitleText" Text="Follow cursor with moved window" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
+                                        <TextBlock x:Name="FollowMouseDescText" Text="Moves the mouse cursor into the target window after snapping" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <CheckBox x:Name="FollowMouseToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Click="AnySetting_Changed" />
                                 </Grid>
@@ -733,8 +869,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Tam ekran oyun / uygulama koruması (Game Guard)" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
-                                        <TextBlock Text="Tam ekran oyunlarda Alt+Q gibi tuşların kazara pencere atmasını önler" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="GameGuardTitleText" Text="Fullscreen game / app guard" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
+                                        <TextBlock x:Name="GameGuardDescText" Text="Ignores hotkeys like Alt+Q during fullscreen games" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <CheckBox x:Name="GameGuardToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Click="AnySetting_Changed" />
                                 </Grid>
@@ -747,8 +883,8 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Windows başlangıcında arka planda başlat" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
-                                        <TextBlock Text="Bilgisayar açıldığında düşük RAM ile sistem tepsisinde hazır bekler (--minimized)" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="StartupTitleText" Text="Start minimized at Windows login" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
+                                        <TextBlock x:Name="StartupDescText" Text="Waits silently in the system tray with low RAM (--minimized)" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <CheckBox x:Name="StartupToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Click="AnySetting_Changed" />
                                 </Grid>
@@ -761,22 +897,22 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Kapatınca (×) sistem tepsisine küçült" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
-                                        <TextBlock Text="Ayar penceresi bellekten tamamen boşaltılır; sadece kısayollar çalışır" Foreground="#7D8CA3" FontSize="10.8" />
+                                        <TextBlock x:Name="MinimizeTrayTitleText" Text="Minimize to system tray on close (×)" Foreground="#F1F5F9" FontSize="12.8" FontWeight="Medium" />
+                                        <TextBlock x:Name="MinimizeTrayDescText" Text="Unloads the settings window from RAM; hotkeys keep running" Foreground="#7D8CA3" FontSize="10.8" />
                                     </StackPanel>
                                     <CheckBox x:Name="MinimizeToTrayToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Click="AnySetting_Changed" />
                                 </Grid>
                             </StackPanel>
                         </Border>
 
-                        <!-- Exclusions + Elevation Card -->
                         <Border Background="#121722"
                                 BorderBrush="#212B3D"
                                 BorderThickness="1"
                                 CornerRadius="11"
                                 Padding="16,12">
                             <StackPanel>
-                                <TextBlock Text="Hariç Tutulan Uygulamalar (virgülle ayırın)"
+                                <TextBlock x:Name="ExcludedTitleText"
+                                           Text="Excluded Processes (comma-separated)"
                                            Foreground="#F1F5F9"
                                            FontSize="12.5"
                                            FontWeight="Medium"
@@ -796,24 +932,25 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Name="ElevationLabel"
-                                                   Text="Yetki: Standart kullanıcı"
+                                                   Text="Privilege: Standard user"
                                                    Foreground="#CBD5E1"
                                                    FontSize="12.5"
                                                    FontWeight="Medium" />
-                                        <TextBlock Text="Yönetici pencerelerini (Görev Yöneticisi vb.) taşımak için yükseltin"
+                                        <TextBlock x:Name="ElevationDescText"
+                                                   Text="Elevate to move Administrator windows"
                                                    Foreground="#7D8CA3"
                                                    FontSize="10.8" />
                                     </StackPanel>
                                     <Button x:Name="PauseButton"
                                             Grid.Column="1"
                                             Style="{StaticResource SecondaryButtonStyle}"
-                                            Content="Duraklat"
+                                            Content="Pause"
                                             Margin="8,0,6,0"
                                             Click="TogglePause_Click" />
                                     <Button x:Name="RelaunchAdminButton"
                                             Grid.Column="2"
                                             Style="{StaticResource SecondaryButtonStyle}"
-                                            Content="Yönetici Başlat"
+                                            Content="Restart as Admin"
                                             Click="RelaunchAdmin_Click" />
                                 </Grid>
                             </StackPanel>
@@ -840,21 +977,24 @@
                            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                            Margin="2,0,10,0" />
 
-                <Button Grid.Column="1"
+                <Button x:Name="ExitBtn"
+                        Grid.Column="1"
                         Style="{StaticResource GhostButtonStyle}"
-                        Content="Çıkış"
+                        Content="Exit"
                         Margin="0,0,6,0"
                         Click="Exit_Click" />
 
-                <Button Grid.Column="2"
+                <Button x:Name="ToTrayBtn"
+                        Grid.Column="2"
                         Style="{StaticResource SecondaryButtonStyle}"
-                        Content="Tepsiye Al"
+                        Content="To Tray"
                         Margin="0,0,8,0"
                         Click="HideToTray_Click" />
 
-                <Button Grid.Column="3"
+                <Button x:Name="SaveApplyBtn"
+                        Grid.Column="3"
                         Style="{StaticResource PrimaryButtonStyle}"
-                        Content="Kaydet ve Uygula"
+                        Content="Save &amp; Apply"
                         Click="SaveAndApply_Click" />
             </Grid>
         </Grid>

@@ -8,7 +8,7 @@
 
 A lightweight, native Windows utility designed for **60% keyboard** users who want instant multi-monitor window snapping without reaching for `Win + Shift + Fn + A/D`.
 
-![MonitorSnap v2.0 UI](docs/screenshot.png)
+![MonitorSnap v2.1 UI](docs/screenshot.png)
 
 ## Why MonitorSnap?
 
@@ -18,7 +18,9 @@ A lightweight, native Windows utility designed for **60% keyboard** users who wa
 - **Ultra-low idle footprint (~13.9 MB RAM):** When started minimized (`--minimized`) or closed to the system tray, the WPF settings window is completely unloaded (`Close()` + working-set trim) so only the native `RegisterHotKey` message sink remains resident.
 - **No global keyboard hooks:** Uses Windows' built-in `RegisterHotKey` API with `MOD_NOREPEAT` for zero polling CPU usage and antivirus friendliness.
 
-## Features (`v2.0`)
+## Features (`v2.1`)
+
+- **10 Global Languages + Live Switcher:** Built-in embedded translations (`Locales/*.json`) for **English**, **Türkçe**, **Español**, **Deutsch**, **Français**, **Português**, **Русский**, **简体中文**, **日本語**, and **한국어** — with `auto` Windows language detection and instant live switching from the title bar or Settings tab (including tray menu and notifications).
 
 - **Monitor Stage Preview:** Proportional 2D canvas reflecting horizontal, portrait, stacked, and 3+ monitor setups, with live `DisplaySettingsChanged` updates and a one-click **Test Et** snap button.
 - **Mechanical Keycap Recorder:** Captures `Alt`, `Ctrl`, `Shift`, `Win` (via explicit `LWin`/`RWin` detection), `NumPad`, and OEM keys; displays real active keyboard layout labels (`MapVirtualKeyW`, e.g., Turkish-Q). Recording starts only on click or `Enter`/`Space` while focused so `Tab`/`Shift+Tab` never overwrites shortcuts.
@@ -47,6 +49,7 @@ In portable mode, MonitorSnap reads and atomically writes (`.tmp → Move`) `con
 ```json
 {
   "hotkey": "Alt+Q",
+  "language": "auto",
   "previousMonitorHotkey": "",
   "swapMonitorsHotkey": "Alt+Shift+Q",
   "snapLeftHotkey": "",

@@ -98,7 +98,7 @@ public sealed class HotkeyManager : IDisposable
         if (!NativeMethods.RegisterHotKey(_window.Handle, id, effectiveModifiers, virtualKey))
         {
             int win32Error = Marshal.GetLastWin32Error();
-            error = $"'{hotkeyText}' kısayolu kaydedilemedi (Win32 hata {win32Error}). Başka bir uygulama bu kısayolu kullanıyor olabilir.";
+            error = Loc.F("HotkeyRegisterFailed", hotkeyText, win32Error);
             return false;
         }
 
@@ -274,14 +274,14 @@ public sealed class HotkeyManager : IDisposable
 
         if (string.IsNullOrWhiteSpace(input))
         {
-            error = "Kısayol tanımı boş olamaz.";
+            error = Loc.T("HotkeyEmpty");
             return false;
         }
 
         string[] parts = input.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2)
         {
-            error = $"'{input}' geçersiz: en az bir modifier (Alt, Ctrl, Shift, Win) ve bir tuş gerekir.";
+            error = Loc.F("HotkeyMissingModifier", input);
             return false;
         }
 
@@ -311,7 +311,7 @@ public sealed class HotkeyManager : IDisposable
                 default:
                     if (keyToken is not null)
                     {
-                        error = $"'{input}' geçersiz: birden fazla ana tuş belirtildi ('{keyToken}' ve '{token}').";
+                        error = Loc.F("HotkeyMultipleKeys", input, keyToken, token);
                         return false;
                     }
 
@@ -322,19 +322,19 @@ public sealed class HotkeyManager : IDisposable
 
         if (modifiers == 0)
         {
-            error = $"'{input}' geçersiz: en az bir modifier tuşu (Alt, Ctrl, Shift, Win) gerekir.";
+            error = Loc.F("HotkeyNoModifier", input);
             return false;
         }
 
         if (keyToken is null)
         {
-            error = $"'{input}' geçersiz: modifier dışında bir ana tuş belirtilmedi.";
+            error = Loc.F("HotkeyNoMainKey", input);
             return false;
         }
 
         if (!TryParseVirtualKey(keyToken, out virtualKey))
         {
-            error = $"'{keyToken}' tanınmayan bir tuş adı.";
+            error = Loc.F("HotkeyUnknownKey", keyToken);
             return false;
         }
 

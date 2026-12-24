@@ -5,13 +5,17 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using Microsoft.Win32;
 
 namespace MonitorSnap;
 
 public partial class MainWindow : Window
 {
+    private sealed record LangItem(string Code, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
     // Frozen reusable brushes (avoids WPF change-tracking churn and memory bloat)
     private static readonly SolidColorBrush BrushPrimaryBg = Freeze(new SolidColorBrush(System.Windows.Media.Color.FromRgb(15, 41, 32)));
     private static readonly SolidColorBrush BrushPrimaryBorder = Freeze(new SolidColorBrush(System.Windows.Media.Color.FromRgb(27, 94, 68)));
@@ -53,17 +57,20 @@ public partial class MainWindow : Window
 
     private readonly Func<AppConfig, List<string>> _applyConfig;
     private readonly Action<bool> _setPaused;
+    private readonly Action<string> _onLanguageChanged;
     private readonly Action _relaunchAdmin;
     private readonly Action _requestExit;
     private readonly Action<bool> _setHotkeysSuspended;
 
     private AppConfig _draft;
     private AppConfig _appliedSnapshot;
+    private IReadOnlyList<string> _lastErrors;
     private string _newAppHotkey = string.Empty;
     private string? _activeRecorderTag;
     private bool _isPaused;
     private bool _isDirty;
     private bool _suppressDirtyEvents;
+    private bool _suppressLangEvents;
     private bool _forceExit;
 
     public MainWindow(
@@ -72,18 +79,21 @@ public partial class MainWindow : Window
         IReadOnlyList<string> initialErrors,
         Func<AppConfig, List<string>> applyConfig,
         Action<bool> setPaused,
+        Action<string> onLanguageChanged,
         Action relaunchAdmin,
         Action requestExit,
         Action<bool> setHotkeysSuspended)
     {
         _applyConfig = applyConfig;
         _setPaused = setPaused;
+        _onLanguageChanged = onLanguageChanged;
         _relaunchAdmin = relaunchAdmin;
         _requestExit = requestExit;
         _setHotkeysSuspended = setHotkeysSuspended;
 
         _draft = initialConfig.Clone();
         _appliedSnapshot = initialConfig.Clone();
+        _lastErrors = initialErrors;
         _isPaused = isPaused;
 
         InitializeComponent();
@@ -97,13 +107,13 @@ public partial class MainWindow : Window
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
 
-        bool elevated = AdminHelper.IsCurrentProcessElevated();
-        ElevationLabel.Text = elevated ? "Yetki: Yönetici (Aktif)" : "Yetki: Standart kullanıcı";
-        RelaunchAdminButton.Visibility = elevated ? Visibility.Collapsed : Visibility.Visible;
+        RelaunchAdminButton.Visibility = AdminHelper.IsCurrentProcessElevated()
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         LoadConfigIntoUi(initialConfig);
+        ApplyLocalization();
         UpdateRuntimeState(initialConfig.Hotkey, isPaused, initialErrors);
-        RefreshMonitors();
         RefreshRunningApps();
     }
 
@@ -136,11 +146,155 @@ public partial class MainWindow : Window
             int cornerPref = NativeMethods.DWMWCP_ROUND;
             NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(int));
 
-            int borderColor = 0x003B291F; // BGR #1F293B
+            int borderColor = 0x003B291F;
             NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_BORDER_COLOR, ref borderColor, sizeof(int));
         }
         catch
         {
+        }
+    }
+
+    private void PopulateLanguageCombos()
+    {
+        _suppressLangEvents = true;
+        try
+        {
+            var headerItems = new List<LangItem>(Loc.SupportedLanguages.Count + 1)
+            {
+                new(Loc.Auto, "Auto")
+            };
+            var settingsItems = new List<LangItem>(Loc.SupportedLanguages.Count + 1)
+            {
+                new(Loc.Auto, Loc.T("LangAuto"))
+            };
+
+            foreach (LanguageOption opt in Loc.SupportedLanguages)
+            {
+                headerItems.Add(new(opt.Code, opt.ShortCode));
+                settingsItems.Add(new(opt.Code, opt.NativeName));
+            }
+
+            HeaderLangCombo.DisplayMemberPath = nameof(LangItem.Display);
+            HeaderLangCombo.SelectedValuePath = nameof(LangItem.Code);
+            HeaderLangCombo.ItemsSource = headerItems;
+            HeaderLangCombo.SelectedValue = Loc.ConfiguredLanguage;
+
+            SettingsLangCombo.DisplayMemberPath = nameof(LangItem.Display);
+            SettingsLangCombo.SelectedValuePath = nameof(LangItem.Code);
+            SettingsLangCombo.ItemsSource = settingsItems;
+            SettingsLangCombo.SelectedValue = Loc.ConfiguredLanguage;
+        }
+        finally
+        {
+            _suppressLangEvents = false;
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        PopulateLanguageCombos();
+
+        AppSubtitleText.Text = Loc.T("AppSubtitle");
+        DirtyBadgeText.Text = Loc.T("DirtyBadge");
+        MinimizeChromeBtn.ToolTip = Loc.T("TipMinimizeTray");
+        CloseChromeBtn.ToolTip = Loc.T("TipClose");
+
+        ConnectedDisplaysLabel.Text = Loc.T("ConnectedDisplays");
+        TestSnapBtnText.Text = Loc.T("BtnTest");
+        TestSnapBtn.ToolTip = Loc.T("TipTest");
+        RefreshMonitorsBtn.Content = Loc.T("BtnRefresh");
+
+        ShortcutsTabButton.Content = Loc.T("TabShortcuts");
+        AppsTabLabel.Text = Loc.T("TabApps");
+        SettingsTabButton.Content = Loc.T("TabSettings");
+
+        SectionMonitorMoveLabel.Text = Loc.T("SectionMonitorMove");
+        PrimaryTitleText.Text = Loc.T("PrimaryTitle");
+        PrimaryDescText.Text = Loc.T("PrimaryDesc");
+        ResetPrimaryBtn.ToolTip = Loc.T("TipResetPrimary");
+
+        SwapTitleText.Text = Loc.T("SwapTitle");
+        SwapDescText.Text = Loc.T("SwapDesc");
+        ClearSwapBtn.ToolTip = Loc.T("TipClearHotkey");
+
+        PrevTitleText.Text = Loc.T("PrevTitle");
+        PrevDescText.Text = Loc.T("PrevDesc");
+        ClearPrevBtn.ToolTip = Loc.T("TipClearHotkey");
+
+        JumpCursorTitleText.Text = Loc.T("JumpCursorTitle");
+        JumpCursorDescText.Text = Loc.T("JumpCursorDesc");
+        ClearCursorBtn.ToolTip = Loc.T("TipClearHotkey");
+
+        SectionSnap60Label.Text = Loc.T("SectionSnap60");
+        SuggestSnapBtn.Content = Loc.T("BtnSuggestSnap");
+        SuggestSnapBtn.ToolTip = Loc.T("TipSuggestSnap");
+        SnapLeftTitleText.Text = Loc.T("SnapLeftTitle");
+        ClearLeftBtn.ToolTip = Loc.T("TipClearHotkey");
+        SnapRightTitleText.Text = Loc.T("SnapRightTitle");
+        ClearRightBtn.ToolTip = Loc.T("TipClearHotkey");
+        ToggleMaxTitleText.Text = Loc.T("ToggleMaxTitle");
+        ClearMaxBtn.ToolTip = Loc.T("TipClearHotkey");
+        ShortcutsHintText.Text = Loc.T("ShortcutsHint");
+
+        AppsDescriptionText.Text = Loc.T("AppsDescription");
+        EmptyAppsTitleText.Text = Loc.T("EmptyAppsTitle");
+        EmptyAppsDescText.Text = Loc.T("EmptyAppsDesc");
+        SummonShortLabel.Text = Loc.T("SummonShort");
+        SummonTogglePanel.ToolTip = Loc.T("TipSummonToggle");
+        RefreshAppsBtn.ToolTip = Loc.T("TipRefreshApps");
+        AddAppBtn.Content = Loc.T("BtnAdd");
+
+        LangTitleText.Text = Loc.T("LangTitle");
+        LangDescText.Text = Loc.T("LangDesc");
+        FollowMouseTitleText.Text = Loc.T("FollowMouseTitle");
+        FollowMouseDescText.Text = Loc.T("FollowMouseDesc");
+        GameGuardTitleText.Text = Loc.T("GameGuardTitle");
+        GameGuardDescText.Text = Loc.T("GameGuardDesc");
+        StartupTitleText.Text = Loc.T("StartupTitle");
+        StartupDescText.Text = Loc.T("StartupDesc");
+        MinimizeTrayTitleText.Text = Loc.T("MinimizeTrayTitle");
+        MinimizeTrayDescText.Text = Loc.T("MinimizeTrayDesc");
+        ExcludedTitleText.Text = Loc.T("ExcludedTitle");
+
+        bool elevated = AdminHelper.IsCurrentProcessElevated();
+        ElevationLabel.Text = Loc.T(elevated ? "ElevationAdmin" : "ElevationStandard");
+        ElevationDescText.Text = Loc.T("ElevationDesc");
+        PauseButton.Content = Loc.T(_isPaused ? "BtnResume" : "BtnPause");
+        RelaunchAdminButton.Content = Loc.T("BtnRelaunchAdmin");
+
+        ExitBtn.Content = Loc.T("BtnExit");
+        ToTrayBtn.Content = Loc.T("BtnToTray");
+        SaveApplyBtn.Content = Loc.T("BtnSaveApply");
+
+        RenderAllRecorders();
+        RebuildAppHotkeyRows();
+        UpdateConflictBanner();
+        RefreshMonitors();
+        UpdateRuntimeState(_appliedSnapshot.Hotkey, _isPaused, _lastErrors);
+    }
+
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLangEvents || sender is not System.Windows.Controls.ComboBox combo || combo.SelectedValue is not string code)
+        {
+            return;
+        }
+
+        string normalized = Loc.NormalizeLanguage(code);
+        _draft.Language = normalized;
+        _onLanguageChanged(normalized);
+        ApplyLocalization();
+
+        if (!_isDirty)
+        {
+            _appliedSnapshot.Language = normalized;
+            try
+            {
+                _appliedSnapshot.Save();
+            }
+            catch
+            {
+            }
         }
     }
 
@@ -166,7 +320,7 @@ public partial class MainWindow : Window
         {
             MessageBoxResult answer = System.Windows.MessageBox.Show(
                 this,
-                "Kaydedilmemiş değişiklikleriniz var. Kaydetmeden kapatmak istiyor musunuz?",
+                Loc.T("UnsavedPrompt"),
                 "MonitorSnap",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -206,7 +360,8 @@ public partial class MainWindow : Window
     public void UpdateRuntimeState(string activeHotkey, bool isPaused, IReadOnlyList<string> errors)
     {
         _isPaused = isPaused;
-        PauseButton.Content = isPaused ? "Devam Et" : "Duraklat";
+        _lastErrors = errors;
+        PauseButton.Content = Loc.T(isPaused ? "BtnResume" : "BtnPause");
 
         if (isPaused)
         {
@@ -214,7 +369,7 @@ public partial class MainWindow : Window
             StatusPillBorder.BorderBrush = BrushWarnBorder;
             StatusDot.Fill = BrushWarnDot;
             StatusPillText.Foreground = BrushWarnText;
-            StatusPillText.Text = "Duraklatıldı";
+            StatusPillText.Text = Loc.T("StatusPaused");
         }
         else if (errors.Count == 0)
         {
@@ -222,7 +377,7 @@ public partial class MainWindow : Window
             StatusPillBorder.BorderBrush = BrushPrimaryBorder;
             StatusDot.Fill = BrushPrimaryDot;
             StatusPillText.Foreground = BrushPrimaryText;
-            StatusPillText.Text = $"Aktif · {FormatHotkeyCompact(activeHotkey)}";
+            StatusPillText.Text = Loc.F("StatusActive", FormatHotkeyCompact(activeHotkey));
         }
         else
         {
@@ -230,7 +385,7 @@ public partial class MainWindow : Window
             StatusPillBorder.BorderBrush = BrushWarnBorder;
             StatusDot.Fill = BrushWarnDot;
             StatusPillText.Foreground = BrushWarnText;
-            StatusPillText.Text = "Kısayol uyarısı";
+            StatusPillText.Text = Loc.T("StatusWarning");
             SetFeedback(errors[0], BrushWarnDot);
         }
     }
@@ -265,14 +420,15 @@ public partial class MainWindow : Window
 
     private void RenderAllRecorders()
     {
+        string unassigned = Loc.T("Unassigned");
         RenderKeycaps(PrimaryKeycapsPanel, _draft.Hotkey, false, "Alt+Q");
-        RenderKeycaps(SwapKeycapsPanel, _draft.SwapMonitorsHotkey, false, "Atanmadı");
-        RenderKeycaps(PrevKeycapsPanel, _draft.PreviousMonitorHotkey, false, "Atanmadı");
-        RenderKeycaps(JumpCursorKeycapsPanel, _draft.JumpCursorHotkey, false, "Atanmadı");
-        RenderKeycaps(SnapLeftKeycapsPanel, _draft.SnapLeftHotkey, false, "Atanmadı");
-        RenderKeycaps(SnapRightKeycapsPanel, _draft.SnapRightHotkey, false, "Atanmadı");
-        RenderKeycaps(ToggleMaxKeycapsPanel, _draft.ToggleMaximizeHotkey, false, "Atanmadı");
-        RenderKeycaps(NewAppKeycapsPanel, _newAppHotkey, false, "Kısayol seç");
+        RenderKeycaps(SwapKeycapsPanel, _draft.SwapMonitorsHotkey, false, unassigned);
+        RenderKeycaps(PrevKeycapsPanel, _draft.PreviousMonitorHotkey, false, unassigned);
+        RenderKeycaps(JumpCursorKeycapsPanel, _draft.JumpCursorHotkey, false, unassigned);
+        RenderKeycaps(SnapLeftKeycapsPanel, _draft.SnapLeftHotkey, false, unassigned);
+        RenderKeycaps(SnapRightKeycapsPanel, _draft.SnapRightHotkey, false, unassigned);
+        RenderKeycaps(ToggleMaxKeycapsPanel, _draft.ToggleMaximizeHotkey, false, unassigned);
+        RenderKeycaps(NewAppKeycapsPanel, _newAppHotkey, false, Loc.T("ChooseHotkey"));
     }
 
     private void RefreshMonitors()
@@ -284,11 +440,11 @@ public partial class MainWindow : Window
         {
             var err = new TextBlock
             {
-                Text = "Monitör bilgisi alınamadı.",
+                Text = Loc.T("MonitorsReadError"),
                 Foreground = BrushWarnDot,
                 FontSize = 12
             };
-            Canvas.SetLeft(err, 260);
+            Canvas.SetLeft(err, 230);
             Canvas.SetTop(err, 44);
             MonitorStageCanvas.Children.Add(err);
             return;
@@ -302,36 +458,35 @@ public partial class MainWindow : Window
 
         if (monitors.Count >= 2 && allSameDpi && allSameWorkSize)
         {
-            FastPathBadgeText.Text = "1-kare anlık geçiş · aynı DPI & boyut";
+            FastPathBadgeText.Text = Loc.T("FastPathSameDpiSize");
             FastPathBadge.Background = BrushFastBg;
             FastPathBadge.BorderBrush = BrushFastBorder;
             FastPathBadgeText.Foreground = BrushFastText;
         }
         else if (monitors.Count >= 2 && allSameDpi)
         {
-            FastPathBadgeText.Text = "Aynı DPI · farklı çözünürlük";
+            FastPathBadgeText.Text = Loc.T("FastPathSameDpiDiffRes");
             FastPathBadge.Background = BrushFastBg;
             FastPathBadge.BorderBrush = BrushFastBorder;
             FastPathBadgeText.Foreground = BrushFastText;
         }
         else if (monitors.Count >= 2)
         {
-            FastPathBadgeText.Text = "Per-Monitor V2 · karışık DPI";
+            FastPathBadgeText.Text = Loc.T("FastPathMixedDpi");
             FastPathBadge.Background = BrushMixedBg;
             FastPathBadge.BorderBrush = BrushMixedBorder;
             FastPathBadgeText.Foreground = BrushMixedText;
         }
         else
         {
-            FastPathBadgeText.Text = "Tek monitör algılandı";
+            FastPathBadgeText.Text = Loc.T("SingleMonitorBadge");
             FastPathBadge.Background = BrushWarnBg;
             FastPathBadge.BorderBrush = BrushWarnBorder;
             FastPathBadgeText.Foreground = BrushWarnDot;
         }
 
-        double stageW = MonitorStageCanvas.Width;
-        double stageH = MonitorStageCanvas.Height;
-        IReadOnlyList<MonitorStageItem> layout = WindowMover.CalculateMonitorStageLayout(monitors, stageW, stageH, padding: 12);
+        IReadOnlyList<MonitorStageItem> layout = WindowMover.CalculateMonitorStageLayout(
+            monitors, MonitorStageCanvas.Width, MonitorStageCanvas.Height, padding: 12);
 
         foreach (MonitorStageItem item in layout)
         {
@@ -358,7 +513,12 @@ public partial class MainWindow : Window
                         System.Windows.Media.Color.FromRgb(11, 15, 24),
                         new System.Windows.Point(0, 0),
                         new System.Windows.Point(1, 1))),
-                ToolTip = $"Monitör {m.Index}{(m.IsPrimary ? " (Ana)" : "")}\n{m.Width}×{m.Height} · %{m.ScalePercent} DPI"
+                ToolTip = Loc.F("MonitorTooltip",
+                    m.Index,
+                    m.IsPrimary ? Loc.T("MonitorPrimarySuffix") : string.Empty,
+                    m.Width,
+                    m.Height,
+                    m.ScalePercent)
             };
 
             var stack = new StackPanel
@@ -392,9 +552,9 @@ public partial class MainWindow : Window
             {
                 header.Children.Add(new TextBlock
                 {
-                    Text = "ANA",
+                    Text = Loc.T("PrimaryTag"),
                     Foreground = BrushFastText,
-                    FontSize = 9,
+                    FontSize = 8.5,
                     FontWeight = FontWeights.Bold,
                     Margin = new Thickness(4, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center
@@ -522,7 +682,7 @@ public partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock
                 {
-                    Text = binding.SummonToActiveMonitor ? "Çağır / Gönder" : "İt",
+                    Text = Loc.T(binding.SummonToActiveMonitor ? "ModeSummonPush" : "ModePush"),
                     Foreground = binding.SummonToActiveMonitor ? BrushFastText : BrushMutedText,
                     FontSize = 10,
                     FontWeight = FontWeights.SemiBold
@@ -538,7 +698,7 @@ public partial class MainWindow : Window
                 FontSize = 14,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Style = (Style)FindResource("ChromeCloseButtonStyle"),
-                ToolTip = "Kısayolu sil"
+                ToolTip = Loc.T("TipRemoveHotkey")
             };
             removeBtn.Click += (_, _) =>
             {
@@ -587,7 +747,7 @@ public partial class MainWindow : Window
         {
             panel.Children.Add(new TextBlock
             {
-                Text = recordingHint ?? "Tuşlara basın... (Esc)",
+                Text = recordingHint ?? Loc.T("PressKeys"),
                 Foreground = BrushFastText,
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
@@ -643,19 +803,22 @@ public partial class MainWindow : Window
         }
     }
 
-    private (Border Border, StackPanel Panel, bool AllowEmpty, Func<string> Get, Action<string> Set, string EmptyText) ResolveRecorder(string tag) =>
-        tag switch
+    private (Border Border, StackPanel Panel, bool AllowEmpty, Func<string> Get, Action<string> Set, string EmptyText) ResolveRecorder(string tag)
+    {
+        string unassigned = Loc.T("Unassigned");
+        return tag switch
         {
             "primary" => (PrimaryRecorderBorder, PrimaryKeycapsPanel, false, () => _draft.Hotkey, v => _draft.Hotkey = v, "Alt+Q"),
-            "swap" => (SwapRecorderBorder, SwapKeycapsPanel, true, () => _draft.SwapMonitorsHotkey, v => _draft.SwapMonitorsHotkey = v, "Atanmadı"),
-            "prev" => (PrevRecorderBorder, PrevKeycapsPanel, true, () => _draft.PreviousMonitorHotkey, v => _draft.PreviousMonitorHotkey = v, "Atanmadı"),
-            "cursor" => (JumpCursorRecorderBorder, JumpCursorKeycapsPanel, true, () => _draft.JumpCursorHotkey, v => _draft.JumpCursorHotkey = v, "Atanmadı"),
-            "snapLeft" => (SnapLeftRecorderBorder, SnapLeftKeycapsPanel, true, () => _draft.SnapLeftHotkey, v => _draft.SnapLeftHotkey = v, "Atanmadı"),
-            "snapRight" => (SnapRightRecorderBorder, SnapRightKeycapsPanel, true, () => _draft.SnapRightHotkey, v => _draft.SnapRightHotkey = v, "Atanmadı"),
-            "toggleMax" => (ToggleMaxRecorderBorder, ToggleMaxKeycapsPanel, true, () => _draft.ToggleMaximizeHotkey, v => _draft.ToggleMaximizeHotkey = v, "Atanmadı"),
-            "app" => (NewAppRecorderBorder, NewAppKeycapsPanel, true, () => _newAppHotkey, v => _newAppHotkey = v, "Kısayol seç"),
+            "swap" => (SwapRecorderBorder, SwapKeycapsPanel, true, () => _draft.SwapMonitorsHotkey, v => _draft.SwapMonitorsHotkey = v, unassigned),
+            "prev" => (PrevRecorderBorder, PrevKeycapsPanel, true, () => _draft.PreviousMonitorHotkey, v => _draft.PreviousMonitorHotkey = v, unassigned),
+            "cursor" => (JumpCursorRecorderBorder, JumpCursorKeycapsPanel, true, () => _draft.JumpCursorHotkey, v => _draft.JumpCursorHotkey = v, unassigned),
+            "snapLeft" => (SnapLeftRecorderBorder, SnapLeftKeycapsPanel, true, () => _draft.SnapLeftHotkey, v => _draft.SnapLeftHotkey = v, unassigned),
+            "snapRight" => (SnapRightRecorderBorder, SnapRightKeycapsPanel, true, () => _draft.SnapRightHotkey, v => _draft.SnapRightHotkey = v, unassigned),
+            "toggleMax" => (ToggleMaxRecorderBorder, ToggleMaxKeycapsPanel, true, () => _draft.ToggleMaximizeHotkey, v => _draft.ToggleMaximizeHotkey = v, unassigned),
+            "app" => (NewAppRecorderBorder, NewAppKeycapsPanel, true, () => _newAppHotkey, v => _newAppHotkey = v, Loc.T("ChooseHotkey")),
             _ => throw new ArgumentOutOfRangeException(nameof(tag), tag, null)
         };
+    }
 
     private void BeginRecording(string tag)
     {
@@ -720,13 +883,11 @@ public partial class MainWindow : Window
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
         ModifierKeys mods = Keyboard.Modifiers;
 
-        // WPF Keyboard.Modifiers omits Win keys; detect LWin/RWin explicitly (fixes P0-1).
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin))
         {
             mods |= ModifierKeys.Windows;
         }
 
-        // Only start recording on Enter/Space when focused (fixes P0-6: Tab/Shift+Tab won't overwrite shortcuts).
         if (_activeRecorderTag != tag)
         {
             if (key is Key.Enter or Key.Space && mods == ModifierKeys.None)
@@ -786,7 +947,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        RenderKeycaps(r.Panel, string.Empty, true, r.EmptyText, recordingHint: "Örn. Alt + Q");
+        RenderKeycaps(r.Panel, string.Empty, true, r.EmptyText, recordingHint: Loc.T("RecorderExample"));
     }
 
     private void ClearRecorder_Click(object sender, RoutedEventArgs e)
@@ -817,7 +978,7 @@ public partial class MainWindow : Window
         RenderAllRecorders();
         UpdateConflictBanner();
         SetDirty(true);
-        SetFeedback("Alt+A / Alt+D / Alt+F eklendi. Uygulamak için 'Kaydet ve Uygula' butonuna basın.", BrushMutedText);
+        SetFeedback(Loc.T("SnapPresetApplied"), BrushMutedText);
     }
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
@@ -847,33 +1008,33 @@ public partial class MainWindow : Window
         MoveOutcome outcome = WindowMover.MoveWindowHandle(hwnd, direction: 1, allowSelfProcess: true, followMouse: false);
         if (outcome == MoveOutcome.Moved)
         {
-            SetFeedback("✓ Pencere diğer monitöre anında taşındı.", BrushPrimaryDot);
+            SetFeedback(Loc.T("TestMoved"), BrushPrimaryDot);
         }
         else if (outcome == MoveOutcome.SingleMonitor)
         {
-            SetFeedback("Taşıma için en az 2 aktif monitör gerekir.", BrushWarnDot);
+            SetFeedback(Loc.T("TestSingleMonitor"), BrushWarnDot);
         }
         else
         {
-            SetFeedback("Test taşıması tamamlanamadı.", BrushWarnDot);
+            SetFeedback(Loc.T("TestFailed"), BrushWarnDot);
         }
     }
 
     private void AddAppHotkey_Click(object sender, RoutedEventArgs e)
     {
         string hotkey = _newAppHotkey.Trim();
-        string processName = System.IO.Path.GetFileNameWithoutExtension(AppProcessCombo.Text.Trim());
+        string processName = Path.GetFileNameWithoutExtension(AppProcessCombo.Text.Trim());
 
         string parseError = string.Empty;
         if (string.IsNullOrWhiteSpace(hotkey) || !HotkeyManager.TryParseHotkey(hotkey, out _, out _, out parseError))
         {
-            SetFeedback(string.IsNullOrWhiteSpace(hotkey) ? "Önce bir tuş kombinasyonu seçin." : parseError, BrushWarnDot);
+            SetFeedback(string.IsNullOrWhiteSpace(hotkey) ? Loc.T("SelectHotkeyFirst") : parseError, BrushWarnDot);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(processName))
         {
-            SetFeedback("Bir uygulama (process) adı seçin veya yazın.", BrushWarnDot);
+            SetFeedback(Loc.T("SelectProcessFirst"), BrushWarnDot);
             return;
         }
 
@@ -896,11 +1057,11 @@ public partial class MainWindow : Window
 
         _newAppHotkey = string.Empty;
         AppProcessCombo.Text = string.Empty;
-        RenderKeycaps(NewAppKeycapsPanel, string.Empty, false, "Kısayol seç");
+        RenderKeycaps(NewAppKeycapsPanel, string.Empty, false, Loc.T("ChooseHotkey"));
         RebuildAppHotkeyRows();
         UpdateConflictBanner();
         SetDirty(true);
-        SetFeedback("Listeye eklendi. Uygulamak için 'Kaydet ve Uygula' butonuna basın.", BrushMutedText);
+        SetFeedback(Loc.T("AddedToList"), BrushMutedText);
     }
 
     private void AnySetting_Changed(object sender, RoutedEventArgs e)
@@ -961,7 +1122,7 @@ public partial class MainWindow : Window
         _draft.MinimizeToTrayOnClose = MinimizeToTrayToggle.IsChecked == true;
         _draft.ExcludedProcesses = ExcludedProcessesBox.Text
             .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(p => System.IO.Path.GetFileNameWithoutExtension(p))
+            .Select(p => Path.GetFileNameWithoutExtension(p))
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -972,7 +1133,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetFeedback($"Kaydedilemedi: {ex.Message}", BrushDanger);
+            SetFeedback(Loc.F("SaveFailed", ex.Message), BrushDanger);
             return;
         }
 
@@ -991,7 +1152,7 @@ public partial class MainWindow : Window
 
         if (applyErrors.Count == 0)
         {
-            SetFeedback("✓ Ayarlar kaydedildi ve uygulandı.", BrushPrimaryDot);
+            SetFeedback(Loc.T("SaveSuccess"), BrushPrimaryDot);
         }
         else
         {

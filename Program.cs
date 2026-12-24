@@ -14,6 +14,8 @@ internal static class Program
         bool startMinimized = args.Any(a =>
             string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
 
+        string? cliLanguage = ParseLanguageArg(args);
+
         Mutex? mutex = null;
         bool isNewInstance = false;
         try
@@ -22,7 +24,6 @@ internal static class Program
         }
         catch (UnauthorizedAccessException)
         {
-            // Existing instance runs elevated (Admin); signal it cleanly via UIPI-allowed window message.
             isNewInstance = false;
         }
 
@@ -42,9 +43,22 @@ internal static class Program
             var app = new App();
             app.InitializeComponent();
 
-            using var controller = new AppController(app, startMinimized);
+            using var controller = new AppController(app, startMinimized, cliLanguage);
             app.Run();
         }
+    }
+
+    private static string? ParseLanguageArg(string[] args)
+    {
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (string.Equals(args[i], "--lang", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+            {
+                return Loc.NormalizeLanguage(args[i + 1]);
+            }
+        }
+
+        return null;
     }
 
     private static void SignalExistingInstanceToShow()
@@ -69,6 +83,7 @@ internal sealed class AppController : IDisposable
     private readonly HotkeyManager _hotkeyManager;
     private readonly TrayHost _trayHost;
     private readonly Dispatcher _dispatcher;
+    private readonly string? _cliLanguageOverride;
 
     private AppConfig _currentConfig;
     private List<string> _lastErrors = [];
@@ -78,10 +93,14 @@ internal sealed class AppController : IDisposable
     private bool _exiting;
     private DateTime _lastAdminNoticeUtc = DateTime.MinValue;
 
-    public AppController(App app, bool startMinimized)
+    public AppController(App app, bool startMinimized, string? cliLanguage)
     {
         _app = app;
         _dispatcher = app.Dispatcher;
+        _cliLanguageOverride = cliLanguage;
+
+        _currentConfig = AppConfig.LoadOrCreate(out string? configWarning);
+        Loc.SetLanguage(_cliLanguageOverride ?? _currentConfig.Language);
 
         _hotkeyManager = new HotkeyManager(
             onShowWindowRequested: () => _dispatcher.BeginInvoke(ShowMainWindow));
@@ -93,7 +112,6 @@ internal sealed class AppController : IDisposable
             onRelaunchAdmin: RelaunchAsAdmin,
             onExit: RequestExit);
 
-        _currentConfig = AppConfig.LoadOrCreate(out string? configWarning);
         _lastErrors = ApplyConfig(_currentConfig, showSuccessBalloon: false);
         if (!string.IsNullOrWhiteSpace(configWarning))
         {
@@ -129,6 +147,7 @@ internal sealed class AppController : IDisposable
             _lastErrors,
             applyConfig: config => ApplyConfig(config, showSuccessBalloon: false),
             setPaused: SetPaused,
+            onLanguageChanged: OnLanguageChanged,
             relaunchAdmin: RelaunchAsAdmin,
             requestExit: RequestExit,
             setHotkeysSuspended: SetRecordingSuspended);
@@ -148,6 +167,13 @@ internal sealed class AppController : IDisposable
 
         _mainWindow.Show();
         _mainWindow.BringToFrontAndActivate();
+    }
+
+    private void OnLanguageChanged(string language)
+    {
+        Loc.SetLanguage(language);
+        _trayHost.RefreshLanguage();
+        _trayHost.UpdateState(_currentConfig.Hotkey, _isPaused);
     }
 
     private void SetPaused(bool paused)
@@ -179,6 +205,9 @@ internal sealed class AppController : IDisposable
     private void ReloadFromDisk(bool showSuccessBalloon)
     {
         _currentConfig = AppConfig.LoadOrCreate(out string? configWarning);
+        Loc.SetLanguage(_currentConfig.Language);
+        _trayHost.RefreshLanguage();
+
         _lastErrors = ApplyConfig(_currentConfig, showSuccessBalloon);
         if (!string.IsNullOrWhiteSpace(configWarning))
         {
@@ -192,6 +221,9 @@ internal sealed class AppController : IDisposable
     private List<string> ApplyConfig(AppConfig config, bool showSuccessBalloon)
     {
         _currentConfig = config.Clone();
+        Loc.SetLanguage(_cliLanguageOverride ?? _currentConfig.Language);
+        _trayHost.RefreshLanguage();
+
         _hotkeyManager.UnregisterAll();
         UpdateSuspendState();
 
@@ -202,7 +234,7 @@ internal sealed class AppController : IDisposable
             errors.AddRange(duplicates);
         }
 
-        void RegisterOptional(string hotkey, Action action, string label)
+        void RegisterOptional(string hotkey, Action action, string labelKey)
         {
             if (string.IsNullOrWhiteSpace(hotkey))
             {
@@ -211,7 +243,7 @@ internal sealed class AppController : IDisposable
 
             if (!_hotkeyManager.Register(hotkey, action, out string? err))
             {
-                errors.Add(err ?? $"{label} kısayolu kaydedilemedi.");
+                errors.Add(err ?? Loc.F("HotkeyRegisterGeneric", Loc.T(labelKey)));
             }
         }
 
@@ -222,7 +254,7 @@ internal sealed class AppController : IDisposable
                 _currentConfig.FollowMouse,
                 _currentConfig.IgnoreFullscreenApps,
                 _currentConfig.ExcludedProcesses)),
-            "Ana Kısayol");
+            "LabelPrimary");
 
         RegisterOptional(
             _currentConfig.PreviousMonitorHotkey,
@@ -231,7 +263,7 @@ internal sealed class AppController : IDisposable
                 _currentConfig.FollowMouse,
                 _currentConfig.IgnoreFullscreenApps,
                 _currentConfig.ExcludedProcesses)),
-            "Önceki Monitör");
+            "LabelPrev");
 
         RegisterOptional(
             _currentConfig.SwapMonitorsHotkey,
@@ -239,7 +271,7 @@ internal sealed class AppController : IDisposable
                 _currentConfig.FollowMouse,
                 _currentConfig.IgnoreFullscreenApps,
                 _currentConfig.ExcludedProcesses)),
-            "Ekranları Takas Et");
+            "LabelSwap");
 
         RegisterOptional(
             _currentConfig.SnapLeftHotkey,
@@ -247,7 +279,7 @@ internal sealed class AppController : IDisposable
                 SnapSide.Left,
                 _currentConfig.IgnoreFullscreenApps,
                 _currentConfig.ExcludedProcesses)),
-            "Sol Yarı");
+            "LabelSnapLeft");
 
         RegisterOptional(
             _currentConfig.SnapRightHotkey,
@@ -255,19 +287,19 @@ internal sealed class AppController : IDisposable
                 SnapSide.Right,
                 _currentConfig.IgnoreFullscreenApps,
                 _currentConfig.ExcludedProcesses)),
-            "Sağ Yarı");
+            "LabelSnapRight");
 
         RegisterOptional(
             _currentConfig.ToggleMaximizeHotkey,
             () => HandleOutcome(WindowMover.ToggleForegroundMaximize(
                 _currentConfig.IgnoreFullscreenApps,
                 _currentConfig.ExcludedProcesses)),
-            "Maksimize/Küçült");
+            "LabelToggleMax");
 
         RegisterOptional(
             _currentConfig.JumpCursorHotkey,
             () => WindowMover.JumpCursorToNextMonitor(),
-            "İmleci Sıçrat");
+            "LabelJumpCursor");
 
         foreach (AppHotkeyBinding binding in _currentConfig.AppHotkeys)
         {
@@ -278,10 +310,13 @@ internal sealed class AppController : IDisposable
 
             string proc = binding.ProcessName.Trim();
             bool summon = binding.SummonToActiveMonitor;
-            RegisterOptional(
-                binding.Hotkey,
-                () => HandleOutcome(WindowMover.MoveProcessWindow(proc, summon, _currentConfig.FollowMouse)),
-                proc);
+            if (!_hotkeyManager.Register(
+                    binding.Hotkey,
+                    () => HandleOutcome(WindowMover.MoveProcessWindow(proc, summon, _currentConfig.FollowMouse)),
+                    out string? err))
+            {
+                errors.Add(err ?? Loc.F("HotkeyRegisterGeneric", proc));
+            }
         }
 
         _lastErrors = errors;
@@ -296,7 +331,7 @@ internal sealed class AppController : IDisposable
             }
             else
             {
-                _trayHost.ShowInfo($"Ayarlar yenilendi. Aktif kısayol: {_currentConfig.Hotkey}");
+                _trayHost.ShowInfo(Loc.F("ReloadSuccess", _currentConfig.Hotkey));
             }
         }
 
@@ -309,9 +344,7 @@ internal sealed class AppController : IDisposable
             (DateTime.UtcNow - _lastAdminNoticeUtc).TotalSeconds > 10)
         {
             _lastAdminNoticeUtc = DateTime.UtcNow;
-            _trayHost.ShowWarning(
-                "Bu pencere Yönetici yetkisiyle çalışıyor. Taşımak için tepsi menüsünden 'Yönetici Olarak Yeniden Başlat' seçin.",
-                4500);
+            _trayHost.ShowWarning(Loc.T("AdminMoveWarning"), 4500);
         }
     }
 

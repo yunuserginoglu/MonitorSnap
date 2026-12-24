@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-24
+
+### Added
+- Full **10-language localization** via embedded JSON resources (`Locales/*.json`): English (`en`), Türkçe (`tr`), Español (`es`), Deutsch (`de`), Français (`fr`), Português (`pt`), Русский (`ru`), 简体中文 (`zh`), 日本語 (`ja`), and 한국어 (`ko`).
+- `language: "auto"` automatic Windows UI language detection (falls back to English on unsupported system locales).
+- Compact title-bar language picker (`🌐`) and Settings tab dropdown with instant live switching for the UI, system tray menu, tooltips, and error messages.
+- `--lang <code>` CLI override for launching in a specific language without altering `config.json`.
+- Automated unit tests verifying 100% key parity and `{0}`..`{4}` placeholder matching across all 10 locales.
+
 ## [2.0.0] - 2026-12-23
 
 ### Added

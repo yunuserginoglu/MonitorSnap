@@ -28,6 +28,7 @@ public sealed class AppConfig
     private static string? _resolvedConfigPath;
 
     public string Hotkey { get; set; } = "Alt+Q";
+    public string Language { get; set; } = Loc.Auto;
     public string PreviousMonitorHotkey { get; set; } = string.Empty;
     public string SwapMonitorsHotkey { get; set; } = "Alt+Shift+Q";
     public string SnapLeftHotkey { get; set; } = string.Empty;
@@ -77,6 +78,7 @@ public sealed class AppConfig
     public AppConfig Clone() => new()
     {
         Hotkey = Hotkey,
+        Language = Language,
         PreviousMonitorHotkey = PreviousMonitorHotkey,
         SwapMonitorsHotkey = SwapMonitorsHotkey,
         SnapLeftHotkey = SnapLeftHotkey,
@@ -128,7 +130,7 @@ public sealed class AppConfig
             }
             catch (Exception ex)
             {
-                warning = $"config.json oluşturulamadı, varsayılan ayarlar kullanılıyor: {ex.Message}";
+                warning = Loc.F("CfgCreateFailed", ex.Message);
             }
 
             return defaults;
@@ -140,16 +142,17 @@ public sealed class AppConfig
             var loaded = JsonSerializer.Deserialize<AppConfig>(raw, SerializerOptions);
             if (loaded is null)
             {
-                warning = "config.json boş veya geçersiz, varsayılan ayarlar (Alt+Q) kullanılıyor.";
+                warning = Loc.T("CfgEmpty");
                 return CreateDefault();
             }
 
             if (string.IsNullOrWhiteSpace(loaded.Hotkey))
             {
                 loaded.Hotkey = "Alt+Q";
-                warning = "config.json içinde 'hotkey' boş bırakılmış, varsayılan Alt+Q kullanılıyor.";
+                warning = Loc.T("CfgBlankHotkey");
             }
 
+            loaded.Language = Loc.NormalizeLanguage(loaded.Language);
             loaded.PreviousMonitorHotkey ??= string.Empty;
             loaded.SwapMonitorsHotkey ??= string.Empty;
             loaded.SnapLeftHotkey ??= string.Empty;
@@ -162,7 +165,7 @@ public sealed class AppConfig
         }
         catch (Exception ex)
         {
-            warning = $"config.json okunamadı, varsayılan ayarlar (Alt+Q) kullanılıyor: {ex.Message}";
+            warning = Loc.F("CfgReadFailed", ex.Message);
             return CreateDefault();
         }
     }
@@ -182,7 +185,7 @@ public sealed class AppConfig
             string normalized = hotkey.Trim();
             if (seen.TryGetValue(normalized, out string? existingLabel))
             {
-                conflicts.Add($"'{normalized}' çakışıyor: '{existingLabel}' ve '{label}'.");
+                conflicts.Add(Loc.F("ConflictFormat", normalized, existingLabel, label));
             }
             else
             {
@@ -190,13 +193,13 @@ public sealed class AppConfig
             }
         }
 
-        Check(Hotkey, "Ana Kısayol");
-        Check(PreviousMonitorHotkey, "Önceki Monitör");
-        Check(SwapMonitorsHotkey, "Ekranları Takas Et");
-        Check(SnapLeftHotkey, "Sol Yarı");
-        Check(SnapRightHotkey, "Sağ Yarı");
-        Check(ToggleMaximizeHotkey, "Maksimize/Küçült");
-        Check(JumpCursorHotkey, "İmleci Sıçrat");
+        Check(Hotkey, Loc.T("LabelPrimary"));
+        Check(PreviousMonitorHotkey, Loc.T("LabelPrev"));
+        Check(SwapMonitorsHotkey, Loc.T("LabelSwap"));
+        Check(SnapLeftHotkey, Loc.T("LabelSnapLeft"));
+        Check(SnapRightHotkey, Loc.T("LabelSnapRight"));
+        Check(ToggleMaximizeHotkey, Loc.T("LabelToggleMax"));
+        Check(JumpCursorHotkey, Loc.T("LabelJumpCursor"));
 
         foreach (AppHotkeyBinding binding in AppHotkeys)
         {

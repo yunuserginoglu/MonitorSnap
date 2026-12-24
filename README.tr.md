@@ -8,7 +8,7 @@
 
 %60 klavyede ok tuşu olmadığı için `Win + Shift + Fn + A/D` kombinasyonuna basmak yerine tek elle kullanabileceğiniz **`Alt + Q`** (ve isteğe bağlı **`Alt + A / D / F`**) ile pencereleri monitörler arasında **anında** taşıyan hafif, yerel bir Windows aracıdır.
 
-![MonitorSnap v2.0 Arayüz](docs/screenshot.png)
+![MonitorSnap v2.1 Arayüz](docs/screenshot-tr.png)
 
 ## Neyi Çözer?
 
@@ -18,7 +18,9 @@
 - **Düşük arka plan RAM (`~13.9 MB`):** `--minimized` ile başlarken veya pencere kapatılıp tepsiye alındığında WPF arayüzü bellekten tamamen boşaltılır (`Close()` + working-set trim).
 - **Keyboard hook yok:** Windows'un yerel `RegisterHotKey` API'sini `MOD_NOREPEAT` bayrağıyla kullanır; boşta CPU tüketmez ve antivirüs dostudur.
 
-## Öne Çıkan Özellikler (`v2.0`)
+## Öne Çıkan Özellikler (`v2.1`)
+
+- **10 Global Dil + Anlık Dil Değiştirici:** **English**, **Türkçe**, **Español**, **Deutsch**, **Français**, **Português**, **Русский**, **简体中文**, **日本語** ve **한국어** gömülü çevirileri (`Locales/*.json`) — `auto` sistem dili algılama ve başlık çubuğundan/Ayarlar sekmesinden yeniden başlatmadan anlık geçiş (tepsi menüsü ve bildirimler dahil).
 
 - **Canlı 2D Ekran Sahnesi:** Yatay, dikey, üst-üste ve 3+ monitörlü kurulumları oranlı çizer; `DisplaySettingsChanged` olayını canlı dinler ve **Test Et** butonuyla pencerenin kendisini diğer ekrana taşır.
 - **Mekanik Tuş Kaydedici:** `Alt`, `Ctrl`, `Shift`, `Win` (`LWin`/`RWin`), `NumPad` ve aktif klavye düzenine göre gerçek tuş etiketleri (`MapVirtualKeyW`, ör. TR-Q). Kayıt yalnızca tıklama veya odaklanmış kutuda `Enter`/`Space` ile başlar.
@@ -34,6 +36,7 @@ Taşınabilir modda `.exe` ile aynı klasördeki `config.json` kullanılır; diz
 ```json
 {
   "hotkey": "Alt+Q",
+  "language": "auto",
   "previousMonitorHotkey": "",
   "swapMonitorsHotkey": "Alt+Shift+Q",
   "snapLeftHotkey": "",

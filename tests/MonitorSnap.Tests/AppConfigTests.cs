@@ -75,6 +75,7 @@ public class AppConfigTests
             var original = new AppConfig
             {
                 Hotkey = "Alt+E",
+                Language = "de",
                 PreviousMonitorHotkey = "Alt+W",
                 SwapMonitorsHotkey = "Alt+Shift+E",
                 SnapLeftHotkey = "Alt+A",
@@ -98,6 +99,7 @@ public class AppConfigTests
 
             Assert.Null(warning);
             Assert.Equal("Alt+E", reloaded.Hotkey);
+            Assert.Equal("de", reloaded.Language);
             Assert.Equal("Alt+W", reloaded.PreviousMonitorHotkey);
             Assert.Equal("Alt+Shift+E", reloaded.SwapMonitorsHotkey);
             Assert.Equal("Alt+A", reloaded.SnapLeftHotkey);

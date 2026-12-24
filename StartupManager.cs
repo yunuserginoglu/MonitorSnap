@@ -36,7 +36,7 @@ internal static class StartupManager
                 string? exePath = Environment.ProcessPath;
                 if (string.IsNullOrWhiteSpace(exePath))
                 {
-                    error = "Uygulama yolu alınamadı.";
+                    error = Loc.T("ErrAppPath");
                     return false;
                 }
 
@@ -51,7 +51,7 @@ internal static class StartupManager
         }
         catch (Exception ex)
         {
-            error = $"Başlangıç ayarı güncellenemedi: {ex.Message}";
+            error = Loc.F("ErrStartupUpdate", ex.Message);
             return false;
         }
     }
@@ -79,7 +79,7 @@ internal static class AdminHelper
         string? exePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(exePath))
         {
-            error = "Uygulama yolu alınamadı.";
+            error = Loc.T("ErrAppPath");
             return false;
         }
 
@@ -95,7 +95,7 @@ internal static class AdminHelper
         }
         catch (Exception ex)
         {
-            error = $"Yönetici olarak başlatılamadı: {ex.Message}";
+            error = Loc.F("ErrAdminRelaunch", ex.Message);
             return false;
         }
     }

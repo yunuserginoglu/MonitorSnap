@@ -11,8 +11,11 @@ internal sealed class TrayHost : IDisposable
     private readonly Icon _trayIcon;
     private readonly ContextMenuStrip _menu;
     private readonly Font _boldFont;
+    private readonly ToolStripMenuItem _openItem;
     private readonly ToolStripMenuItem _pauseItem;
+    private readonly ToolStripMenuItem _reloadItem;
     private readonly ToolStripMenuItem? _adminItem;
+    private readonly ToolStripMenuItem _exitItem;
     private bool _shownMinimizeHint;
     private bool _disposed;
 
@@ -27,37 +30,37 @@ internal sealed class TrayHost : IDisposable
         _menu = new ContextMenuStrip();
         _boldFont = new Font(_menu.Font, FontStyle.Bold);
 
-        var openItem = new ToolStripMenuItem("MonitorSnap'i Aç")
+        _openItem = new ToolStripMenuItem(Loc.T("TrayOpen"))
         {
             Font = _boldFont
         };
-        openItem.Click += (_, _) => onOpen();
+        _openItem.Click += (_, _) => onOpen();
 
-        _pauseItem = new ToolStripMenuItem("Kısayolları Duraklat")
+        _pauseItem = new ToolStripMenuItem(Loc.T("TrayPause"))
         {
             CheckOnClick = true
         };
         _pauseItem.CheckedChanged += (_, _) => onTogglePause(_pauseItem.Checked);
 
-        var reloadItem = new ToolStripMenuItem("Yeniden Yükle");
-        reloadItem.Click += (_, _) => onReload();
+        _reloadItem = new ToolStripMenuItem(Loc.T("TrayReload"));
+        _reloadItem.Click += (_, _) => onReload();
 
-        _menu.Items.Add(openItem);
+        _menu.Items.Add(_openItem);
         _menu.Items.Add(_pauseItem);
-        _menu.Items.Add(reloadItem);
+        _menu.Items.Add(_reloadItem);
 
         if (!AdminHelper.IsCurrentProcessElevated())
         {
-            _adminItem = new ToolStripMenuItem("Yönetici Olarak Yeniden Başlat");
+            _adminItem = new ToolStripMenuItem(Loc.T("TrayRelaunchAdmin"));
             _adminItem.Click += (_, _) => onRelaunchAdmin();
             _menu.Items.Add(_adminItem);
         }
 
         _menu.Items.Add(new ToolStripSeparator());
 
-        var exitItem = new ToolStripMenuItem("Çıkış");
-        exitItem.Click += (_, _) => onExit();
-        _menu.Items.Add(exitItem);
+        _exitItem = new ToolStripMenuItem(Loc.T("TrayExit"));
+        _exitItem.Click += (_, _) => onExit();
+        _menu.Items.Add(_exitItem);
 
         _notifyIcon = new NotifyIcon
         {
@@ -66,7 +69,6 @@ internal sealed class TrayHost : IDisposable
             ContextMenuStrip = _menu,
             Visible = true
         };
-        // Single Left click opens the window; DoubleClick intentionally omitted to avoid double-fire.
         _notifyIcon.MouseClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left)
@@ -74,6 +76,19 @@ internal sealed class TrayHost : IDisposable
                 onOpen();
             }
         };
+    }
+
+    public void RefreshLanguage()
+    {
+        _openItem.Text = Loc.T("TrayOpen");
+        _pauseItem.Text = Loc.T("TrayPause");
+        _reloadItem.Text = Loc.T("TrayReload");
+        if (_adminItem is not null)
+        {
+            _adminItem.Text = Loc.T("TrayRelaunchAdmin");
+        }
+
+        _exitItem.Text = Loc.T("TrayExit");
     }
 
     private static Icon LoadAppIcon()
@@ -108,7 +123,7 @@ internal sealed class TrayHost : IDisposable
         }
 
         string tooltip = isPaused
-            ? "MonitorSnap (Duraklatıldı)"
+            ? Loc.T("TrayTooltipPaused")
             : $"MonitorSnap ({hotkey})";
         _notifyIcon.Text = tooltip.Length <= 63 ? tooltip : tooltip[..63];
     }
@@ -121,7 +136,7 @@ internal sealed class TrayHost : IDisposable
         }
 
         _shownMinimizeHint = true;
-        ShowInfo("MonitorSnap sistem tepsisinde çalışmaya devam ediyor.", 2400);
+        ShowInfo(Loc.T("TrayHintMinimized"), 2400);
     }
 
     public void ShowInfo(string message, int timeoutMs = 2000)
