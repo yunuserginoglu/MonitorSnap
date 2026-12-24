@@ -90,6 +90,7 @@
                                           IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                           ClickMode="Press"
                                           Background="Transparent"
+                                          Foreground="#F1F5F9"
                                           BorderThickness="0"
                                           Cursor="Hand">
                                 <ToggleButton.Template>
@@ -105,14 +106,17 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <ContentPresenter Grid.Column="0"
-                                                                  Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                                  VerticalAlignment="Center"
-                                                                  Margin="0,0,7,0" />
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                           Foreground="#F1F5F9"
+                                                           FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,7,0" />
                                                 <Path Grid.Column="1"
                                                       Data="M 0 0 L 3.5 3.5 L 7 0"
-                                                      Stroke="#8B9AB0"
-                                                      StrokeThickness="1.4"
+                                                      Stroke="#CBD5E1"
+                                                      StrokeThickness="1.5"
                                                       VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
