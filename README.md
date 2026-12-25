@@ -22,9 +22,9 @@ A lightweight, native Windows utility designed for **60% keyboard** users who wa
 
 - **10 Global Languages + Live Switcher:** Built-in embedded translations (`Locales/*.json`) for **English**, **Türkçe**, **Español**, **Deutsch**, **Français**, **Português**, **Русский**, **简体中文**, **日本語**, and **한국어** — with `auto` Windows language detection and instant live switching from the title bar or Settings tab (including tray menu and notifications).
 
-- **Monitor Stage Preview:** Proportional 2D canvas reflecting horizontal, portrait, stacked, and 3+ monitor setups, with live `DisplaySettingsChanged` updates and a one-click **Test Et** snap button.
+- **Monitor Stage Preview:** Proportional 2D canvas reflecting horizontal, portrait, stacked, and 3+ monitor setups, with live `DisplaySettingsChanged` updates and a one-click **Test** snap button.
 - **Mechanical Keycap Recorder:** Captures `Alt`, `Ctrl`, `Shift`, `Win` (via explicit `LWin`/`RWin` detection), `NumPad`, and OEM keys; displays real active keyboard layout labels (`MapVirtualKeyW`, e.g., Turkish-Q). Recording starts only on click or `Enter`/`Space` while focused so `Tab`/`Shift+Tab` never overwrites shortcuts.
-- **Smart App Hotkeys (`Çağır / Gönder`):** Resolves real UWP package processes inside `ApplicationFrameHost`, restores minimized apps, summons them to the monitor containing your cursor, or pushes them to the next monitor if already there.
+- **Smart App Hotkeys (`Summon / Push`):** Resolves real UWP package processes inside `ApplicationFrameHost`, restores minimized apps, summons them to the monitor containing your cursor, or pushes them to the next monitor if already there.
 - **Mouse Follow & Cursor Jump:** Optionally moves the cursor proportionally with snapped windows, or jumps the cursor directly to the next monitor and focuses its topmost window.
 - **Game Guard:** Automatically ignores hotkeys while a Direct3D fullscreen app or excluded process is active.
 - **UIPI-Safe Single Instance & Admin Relaunch:** Avoids `UnauthorizedAccessException` when launching a standard instance while an elevated instance is running by signaling via `ChangeWindowMessageFilterEx` + `PostMessageW`.
@@ -37,8 +37,8 @@ A lightweight, native Windows utility designed for **60% keyboard** users who wa
 | Swap top windows across monitors | `Alt + Shift + Q` | Swaps topmost movable window on current & next monitor |
 | Move to previous monitor | Unassigned | Useful on 3+ monitor setups |
 | Jump cursor to next monitor | Unassigned | Moves cursor and focuses topmost window |
-| Snap left / right / toggle maximize | Unassigned | One-click **`Alt+A / D / F Öner`** preset inside UI |
-| Per-app summon/toggle hotkeys | Unassigned | Managed from the **Uygulamalar** tab |
+| Snap left / right / toggle maximize | Unassigned | One-click **`Suggest Alt+A / D / F`** preset inside UI |
+| Per-app summon/toggle hotkeys | Unassigned | Managed from the **Apps** tab |
 
 > All settings are editable directly inside the app — no manual JSON editing required.
 
@@ -87,7 +87,7 @@ dotnet publish MonitorSnap.csproj -c Release -r win-x64 --self-contained true -p
 
 ## Known Limitation (UIPI)
 
-Windows User Interface Privilege Isolation (UIPI) prevents standard-privilege processes from moving elevated (Administrator) windows. Use **Yönetici Olarak Yeniden Başlat** from the system tray menu or Settings tab when you need to move elevated windows.
+Windows User Interface Privilege Isolation (UIPI) prevents standard-privilege processes from moving elevated (Administrator) windows. Use **Restart as Admin** from the system tray menu or Settings tab when you need to move elevated windows.
 
 ## Contributing & License
 
